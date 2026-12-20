@@ -1,0 +1,833 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XOXO — Beyond the Grid</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #090b12;
+    --panel: #11141e;
+    --x: #a78bfa;
+    --o: #4fffd2;
+    --text: #f5f5fa;
+    --muted: #85899d;
+    --border: #272b3b;
+}
+
+body {
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+        linear-gradient(#ffffff05 1px, transparent 1px),
+        linear-gradient(90deg, #ffffff05 1px, transparent 1px);
+    background-size: 45px 45px;
+    pointer-events: none;
+}
+
+.app {
+    width: 100%;
+    max-width: 440px;
+    position: relative;
+    animation: entrance .7s ease;
+}
+
+@keyframes entrance {
+    from {
+        opacity: 0;
+        transform: translateY(25px) scale(.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 26px;
+}
+
+.brand {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: -4px;
+}
+
+.brand span:nth-child(odd) {
+    color: var(--x);
+}
+
+.brand span:nth-child(even) {
+    color: var(--o);
+}
+
+.subtitle {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    margin-top: 5px;
+}
+
+button, select {
+    font: inherit;
+    cursor: pointer;
+}
+
+.icon-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 14px;
+    width: 46px;
+    height: 46px;
+    font-size: 19px;
+    transition: .2s;
+}
+
+.icon-btn:hover {
+    border-color: var(--x);
+    transform: translateY(-2px);
+}
+
+.modes {
+    display: flex;
+    padding: 5px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    gap: 5px;
+    margin-bottom: 12px;
+}
+
+.mode {
+    flex: 1;
+    border: 0;
+    padding: 13px 8px;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: .25s;
+}
+
+.mode.active {
+    background: #28223e;
+    color: var(--x);
+}
+
+select {
+    width: 100%;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 12px;
+    border-radius: 12px;
+    outline: none;
+    margin-bottom: 20px;
+}
+
+.scoreboard {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.score {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px 8px;
+    text-align: center;
+}
+
+.score p {
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+}
+
+.score strong {
+    font-size: 29px;
+    font-weight: 800;
+}
+
+.x-score strong {
+    color: var(--x);
+}
+
+.o-score strong {
+    color: var(--o);
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 14px;
+    margin-bottom: 18px;
+    min-height: 24px;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--x);
+    box-shadow: 0 0 15px var(--x);
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    50% { opacity: .35; }
+}
+
+.arena {
+    padding: 12px;
+    border-radius: 26px;
+    border: 1px solid var(--border);
+    background: #ffffff04;
+    backdrop-filter: blur(20px);
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.cell {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    position: relative;
+    overflow: hidden;
+    transition: .25s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cell:not(:disabled):hover {
+    background: #1d2030;
+    border-color: var(--x);
+    transform: translateY(-3px);
+}
+
+.cell:disabled {
+    cursor: default;
+}
+
+.cell svg {
+    width: 58%;
+    height: 58%;
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-dasharray: 180;
+    stroke-dashoffset: 180;
+    animation: draw .45s ease forwards;
+}
+
+.cell.x svg {
+    stroke: var(--x);
+    filter: drop-shadow(0 0 8px #a78bfa55);
+}
+
+.cell.o svg {
+    stroke: var(--o);
+    filter: drop-shadow(0 0 8px #4fffd255);
+}
+
+@keyframes draw {
+    to { stroke-dashoffset: 0; }
+}
+
+.cell.winner {
+    border-color: var(--o);
+    background: #4fffd215;
+    box-shadow: 0 0 22px #4fffd225;
+    animation: victory .7s ease infinite alternate;
+}
+
+@keyframes victory {
+    to { transform: scale(.94); }
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.primary {
+    flex: 1;
+    background: var(--x);
+    color: #100b1e;
+    font-weight: 800;
+    border: 0;
+    border-radius: 14px;
+    padding: 16px;
+    transition: .2s;
+}
+
+.primary:hover {
+    background: #c4b5fd;
+    transform: translateY(-2px);
+}
+
+.secondary {
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    font-size: 12px;
+}
+
+footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 3px;
+    margin-top: 28px;
+}
+
+#particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+    width: 100%;
+    height: 100%;
+}
+
+button:focus-visible, select:focus-visible {
+    outline: 2px solid var(--o);
+    outline-offset: 3px;
+}
+
+@media (max-width: 380px) {
+    body { padding: 14px; }
+    .board { gap: 7px; }
+    .cell { border-radius: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="particles"></canvas>
+
+<main class="app">
+
+    <header>
+        <div>
+            <div class="brand">
+                <span>X</span><span>O</span><span>X</span><span>O</span>
+            </div>
+            <p class="subtitle">BEYOND THE GRID</p>
+        </div>
+
+        <button class="icon-btn" id="soundBtn"
+                aria-label="Toggle sound"
+                aria-pressed="true">♫</button>
+    </header>
+
+    <div class="modes">
+        <button class="mode active" data-mode="ai">
+            VS COMPUTER
+        </button>
+        <button class="mode" data-mode="human">
+            TWO PLAYERS
+        </button>
+    </div>
+
+    <select id="difficulty" aria-label="AI difficulty">
+        <option value="easy">Easy — Rookie</option>
+        <option value="medium">Medium — Challenger</option>
+        <option value="hard" selected>Hard — Unbeatable</option>
+    </select>
+
+    <section class="scoreboard">
+        <div class="score x-score">
+            <p>PLAYER X</p>
+            <strong id="scoreX">0</strong>
+        </div>
+
+        <div class="score">
+            <p>DRAWS</p>
+            <strong id="scoreDraw">0</strong>
+        </div>
+
+        <div class="score o-score">
+            <p id="opponentLabel">COMPUTER</p>
+            <strong id="scoreO">0</strong>
+        </div>
+    </section>
+
+    <div class="status" aria-live="polite">
+        <span class="dot" id="dot"></span>
+        <span id="status">Your turn — Player X</span>
+    </div>
+
+    <section class="arena">
+        <div class="board" id="board"></div>
+    </section>
+
+    <div class="actions">
+        <button class="primary" id="restart">
+            PLAY AGAIN
+        </button>
+
+        <button class="secondary" id="reset">
+            RESET SCORE
+        </button>
+    </div>
+
+    <footer>THINK. PLAY. CONQUER.</footer>
+
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const winningLines = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6]
+];
+
+const symbols = {
+    X: `<svg viewBox="0 0 100 100">
+            <path d="M24 24 L76 76"/>
+            <path d="M76 24 L24 76"/>
+        </svg>`,
+    O: `<svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="29"/>
+        </svg>`
+};
+
+let board = Array(9).fill("");
+let current = "X";
+let mode = "ai";
+let active = true;
+let thinking = false;
+let sound = true;
+let aiTimer;
+let audioContext;
+
+let scores = {
+    ai: { X: 0, O: 0, draw: 0 },
+    human: { X: 0, O: 0, draw: 0 }
+};
+
+try {
+    const saved = JSON.parse(localStorage.getItem("xoxo-scores"));
+    if (saved?.ai && saved?.human) scores = saved;
+} catch {}
+
+const cells = [];
+
+for (let i = 0; i < 9; i++) {
+    const cell = document.createElement("button");
+
+    cell.className = "cell";
+    cell.setAttribute("aria-label", `Cell ${i + 1}, empty`);
+    cell.addEventListener("click", () => play(i));
+
+    $("board").appendChild(cell);
+    cells.push(cell);
+}
+
+function playSound(frequency = 440, duration = .12) {
+    if (!sound) return;
+
+    try {
+        audioContext ||= new (
+            window.AudioContext || window.webkitAudioContext
+        )();
+
+        audioContext.resume();
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+
+        gain.gain.setValueAtTime(
+            .08, audioContext.currentTime
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+            .001, audioContext.currentTime + duration
+        );
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + duration);
+    } catch {}
+}
+
+function getResult(state) {
+    for (const line of winningLines) {
+        const [a, b, c] = line;
+
+        if (
+            state[a] &&
+            state[a] === state[b] &&
+            state[a] === state[c]
+        ) {
+            return { winner: state[a], line };
+        }
+    }
+
+    if (state.every(Boolean)) {
+        return { winner: "draw", line: [] };
+    }
+
+    return null;
+}
+
+function updateScores() {
+    $("scoreX").textContent = scores[mode].X;
+    $("scoreO").textContent = scores[mode].O;
+    $("scoreDraw").textContent = scores[mode].draw;
+
+    try {
+        localStorage.setItem(
+            "xoxo-scores",
+            JSON.stringify(scores)
+        );
+    } catch {}
+}
+
+function updateControls() {
+    cells.forEach((cell, i) => {
+        cell.disabled = !active || thinking || Boolean(board[i]);
+    });
+}
+
+function updateStatus() {
+    $("dot").style.background =
+        current === "X" ? "var(--x)" : "var(--o)";
+
+    $("dot").style.boxShadow =
+        `0 0 15px ${current === "X" ? "var(--x)" : "var(--o)"}`;
+
+    $("status").textContent = thinking
+        ? "Computer is calculating..."
+        : mode === "ai"
+            ? "Your turn — Player X"
+            : `Player ${current}'s turn`;
+}
+
+function play(index, computer = false) {
+    if (!active || board[index]) return;
+    if (thinking && !computer) return;
+
+    board[index] = current;
+
+    const cell = cells[index];
+
+    cell.innerHTML = symbols[current];
+    cell.classList.add(current.toLowerCase());
+    cell.setAttribute(
+        "aria-label",
+        `Cell ${index + 1}, ${current}`
+    );
+
+    playSound(current === "X" ? 520 : 350);
+
+    const result = getResult(board);
+
+    if (result) {
+        finish(result);
+        return;
+    }
+
+    current = current === "X" ? "O" : "X";
+
+    if (mode === "ai" && current === "O") {
+        thinking = true;
+
+        aiTimer = setTimeout(() => {
+            const move = getAIMove();
+            thinking = false;
+            if (move !== undefined) play(move, true);
+        }, 450);
+    }
+
+    updateStatus();
+    updateControls();
+}
+
+function finish(result) {
+    active = false;
+    thinking = false;
+
+    scores[mode][result.winner]++;
+    updateScores();
+
+    if (result.winner === "draw") {
+        $("status").textContent = "Perfect balance — Draw!";
+        playSound(220, .3);
+    } else {
+        result.line.forEach(i => {
+            cells[i].classList.add("winner");
+        });
+
+        $("status").textContent =
+            mode === "ai"
+                ? result.winner === "X"
+                    ? "Victory! You conquered the grid."
+                    : "Computer wins. Challenge again!"
+                : `Player ${result.winner} wins!`;
+
+        if (mode === "human" || result.winner === "X") {
+            celebrate();
+            [440, 550, 660, 880].forEach((f, i) => {
+                setTimeout(() => playSound(f, .25), i * 100);
+            });
+        } else {
+            playSound(180, .4);
+        }
+    }
+
+    updateControls();
+}
+
+function minimax(state, maximizing, depth = 0) {
+    const result = getResult(state);
+
+    if (result) {
+        if (result.winner === "O") return 10 - depth;
+        if (result.winner === "X") return depth - 10;
+        return 0;
+    }
+
+    let best = maximizing ? -Infinity : Infinity;
+
+    for (let i = 0; i < 9; i++) {
+        if (state[i]) continue;
+
+        state[i] = maximizing ? "O" : "X";
+
+        const value = minimax(
+            state, !maximizing, depth + 1
+        );
+
+        state[i] = "";
+
+        best = maximizing
+            ? Math.max(best, value)
+            : Math.min(best, value);
+    }
+
+    return best;
+}
+
+function getAIMove() {
+    const empty = board
+        .map((value, i) => value ? -1 : i)
+        .filter(i => i !== -1);
+
+    const difficulty = $("difficulty").value;
+
+    if (
+        difficulty === "easy" ||
+        (difficulty === "medium" && Math.random() < .35)
+    ) {
+        return empty[Math.floor(Math.random() * empty.length)];
+    }
+
+    let bestScore = -Infinity;
+    let bestMove = empty[0];
+
+    for (const i of empty) {
+        board[i] = "O";
+
+        const score = minimax(board, false);
+
+        board[i] = "";
+
+        if (score > bestScore) {
+            bestScore = score;
+            bestMove = i;
+        }
+    }
+
+    return bestMove;
+}
+
+function restart() {
+    clearTimeout(aiTimer);
+
+    board = Array(9).fill("");
+    current = "X";
+    active = true;
+    thinking = false;
+
+    cells.forEach((cell, i) => {
+        cell.innerHTML = "";
+        cell.className = "cell";
+        cell.setAttribute(
+            "aria-label",
+            `Cell ${i + 1}, empty`
+        );
+    });
+
+    updateStatus();
+    updateControls();
+}
+
+document.querySelectorAll(".mode").forEach(button => {
+    button.addEventListener("click", () => {
+        document.querySelectorAll(".mode").forEach(b => {
+            b.classList.remove("active");
+        });
+
+        button.classList.add("active");
+        mode = button.dataset.mode;
+
+        $("difficulty").hidden = mode === "human";
+
+        $("opponentLabel").textContent =
+            mode === "ai" ? "COMPUTER" : "PLAYER O";
+
+        restart();
+        updateScores();
+    });
+});
+
+$("restart").addEventListener("click", restart);
+$("difficulty").addEventListener("change", restart);
+
+$("reset").addEventListener("click", () => {
+    scores[mode] = { X: 0, O: 0, draw: 0 };
+    updateScores();
+    restart();
+});
+
+$("soundBtn").addEventListener("click", () => {
+    sound = !sound;
+
+    $("soundBtn").textContent = sound ? "♫" : "♪̸";
+    $("soundBtn").setAttribute("aria-pressed", sound);
+
+    if (sound) playSound(600);
+});
+
+// Victory particle engine
+
+const canvas = $("particles");
+const ctx = canvas.getContext("2d");
+
+let particles = [];
+let animationFrame;
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function celebrate() {
+    if (
+        window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches
+    ) return;
+
+    const colors = [
+        "#a78bfa", "#4fffd2", "#ffffff", "#fde047"
+    ];
+
+    for (let i = 0; i < 160; i++) {
+        particles.push({
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            vx: (Math.random() - .5) * 18,
+            vy: Math.random() * -15 - 3,
+            size: Math.random() * 7 + 2,
+            rotation: Math.random() * 360,
+            color: colors[i % colors.length],
+            life: 100 + Math.random() * 50
+        });
+    }
+
+    if (!animationFrame) animateParticles();
+}
+
+function animateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    particles = particles.filter(p => p.life > 0);
+
+    for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += .17;
+        p.rotation += 5;
+        p.life--;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation * Math.PI / 180);
+        ctx.globalAlpha = Math.min(1, p.life / 40);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(0, 0, p.size, p.size * .6);
+        ctx.restore();
+    }
+
+    animationFrame = particles.length
+        ? requestAnimationFrame(animateParticles)
+        : null;
+}
+
+updateScores();
+restart();
+</script>
+
+</body>
+</html>
